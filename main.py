@@ -153,7 +153,7 @@ def cat_head(c):
 
 def drool_and_bubble(c):
     P = HEAD
-    # a long trickle of drool, right down onto the clock
+    # a long, happy trickle of drool
     x, y = P.pt(-22, 52)
     c.fill(blob([(x - 5, y), (x + 5, y), (x + 6, y + 40), (x + 11, y + 56),
                  (x, y + 66), (x - 10, y + 56), (x - 6, y + 40)], 6), hexc('CFEFFF'), alpha=0.9)
