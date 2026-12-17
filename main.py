@@ -1,5 +1,6 @@
-"""Writes entry.png: the world's worst alarm clock throws everything it has at
-an orange cat who will not wake up. No text anywhere. Standard library only."""
+"""Writes entry.png: the world's worst alarm clock rings with everything it has,
+and the orange cat it is meant to wake has simply cuddled it like a teddy bear
+and gone on sleeping. No text anywhere. Standard library only."""
 
 import math
 import os
@@ -25,6 +26,23 @@ GOLD_D = hexc('D49A26')
 STEEL = hexc('9AA0AE')
 WHITE = hexc('FFFFFF')
 OUTLINE = hexc('9E4E1E')
+
+
+class Pose:
+    """Local drawing coordinates: scale, then rotate (degrees), then place."""
+
+    def __init__(self, cx, cy, tilt, scale=1.0):
+        self.cx, self.cy, self.tilt, self.s = cx, cy, tilt, scale
+
+    def __call__(self, pts):
+        return move(move(pts, sx=self.s, sy=self.s), self.cx, self.cy, self.tilt)
+
+    def pt(self, x, y):
+        return self(((x, y),))[0]
+
+
+CLOCK = Pose(352, 588, -12, 1.15)
+HEAD = Pose(588, 472, -26, 1.05)
 
 
 # ------------------------------------------------------------ the bedroom
@@ -53,133 +71,102 @@ def room(c):
 
 # ---------------------------------------------------------------- the cat
 
-HX, HY = 690, 688          # centre of the cat's head
-CLOCK = (238, 455, 16)     # where the clock is and how far it leans
-MEG_ANGLE = 10             # the megaphone's aim, relative to the clock
+def cushion(c):
+    c.fill(ellipse(590, 890, 420, 56), hexc('5B3A3A'), alpha=0.35, blur=14)
+    c.fill(ellipse(590, 846, 412, 86), hexc('4F8F9A'))
+    c.fill(ellipse(590, 826, 392, 64), radial(590, 812, 392, hexc('94D4D2'), hexc('62A9B0'), ry=64))
 
 
-def head_outline():
-    return blob([(HX - 114, HY + 28), (HX - 100, HY - 50), (HX - 42, HY - 92),
-                 (HX + 50, HY - 92), (HX + 110, HY - 50), (HX + 120, HY + 28),
-                 (HX + 62, HY + 92), (HX - 62, HY + 92)])
-
-
-def cat(c):
-    # a fat cushion, squashed flat by the weight of a very committed nap
-    c.fill(ellipse(650, 880, 380, 60), hexc('5B3A3A'), alpha=0.35, blur=14)
-    c.fill(ellipse(650, 832, 372, 88), hexc('4F8F9A'))
-    c.fill(ellipse(650, 812, 352, 66), radial(650, 800, 352, hexc('94D4D2'), hexc('62A9B0'), ry=66))
-    # body: a big contented loaf
-    body = blob([(520, 760), (600, 640), (740, 594), (880, 612), (975, 690),
-                 (985, 782), (890, 836), (680, 842), (540, 826)])
+def cat_body(c):
+    body = blob([(476, 700), (540, 596), (680, 552), (830, 560), (946, 632),
+                 (974, 756), (892, 832), (660, 848), (504, 820)])
     c.fill(body, ORANGE)
+    c.line(body, 5, OUTLINE, closed=True)
     bm = c.mask(body)
-    c.fill(ellipse(790, 604, 250, 80), hexc('FFC27A'), alpha=0.5, blur=26, clip=bm)
+    c.fill(ellipse(780, 590, 230, 70), hexc('FFC27A'), alpha=0.5, blur=26, clip=bm)
     for k in range(4):
-        x = 720 + k * 62
-        c.fill(taper(curve([(x, 600), (x + 18, 650), (x + 8, 700)]), 26), ORANGE_D, clip=bm)
-    c.fill(ellipse(760, 846, 260, 40), hexc('B85F22'), alpha=0.35, blur=14, clip=bm)
+        x = 700 + k * 64
+        c.fill(taper(curve([(x, 566), (x + 20, 622), (x + 10, 676)]), 28), ORANGE_D, clip=bm)
+    # a round haunch
+    c.line(arc(852, 748, 96, 78, 150, 330), 5, OUTLINE)
+    c.fill(ellipse(760, 852, 260, 40), hexc('B85F22'), alpha=0.35, blur=14, clip=bm)
     # the cushion's front lip rises round the sunken cat
-    c.fill(arc(650, 812, 352, 66, 20, 160) + arc(650, 830, 372, 86, 160, 20),
-           radial(650, 830, 372, hexc('7CC1C2'), hexc('4F8F9A'), ry=86))
+    c.fill(arc(590, 826, 392, 64, 22, 158) + arc(590, 844, 412, 86, 158, 22),
+           radial(590, 844, 412, hexc('7CC1C2'), hexc('4F8F9A'), ry=86))
     # tail curled round the front
-    tail = curve([(960, 800), (900, 858), (760, 872), (640, 866), (580, 852)])
-    c.line(tail, 50, ORANGE)
-    tm = c.mask([pt for pt in move(tail, 0, -25)] + list(reversed(move(tail, 0, 25))))
-    for t in (0.3, 0.5, 0.7):
+    tail = curve([(960, 792), (920, 852), (820, 872), (720, 866), (664, 850)])
+    c.line(tail, 46, OUTLINE)
+    c.line(tail, 36, ORANGE)
+    for t in (0.25, 0.5, 0.75):
         x, y = tail[int(len(tail) * t)]
-        c.line([(x - 6, y - 30), (x + 6, y + 30)], 14, ORANGE_D, clip=tm)
-    # front paws tucked under the chin
-    c.fill(ellipse(HX - 58, 808, 62, 32), CREAM)
-    c.fill(ellipse(HX + 50, 814, 58, 30), CREAM)
-    for x in (HX - 78, HX - 56, HX - 34):
-        c.line([(x, 820), (x, 834)], 4, hexc('D8B58E'))
-    # ears: blown flat back by the blast
-    c.fill(move(head_outline(), 14, 16), hexc('8A4418'), alpha=0.45, blur=12)
-    for base0, base1, tip in (((HX - 92, HY - 40), (HX - 8, HY - 96), (HX + 66, HY - 176)),
-                              ((HX + 18, HY - 96), (HX + 106, HY - 48), (HX + 200, HY - 142))):
-        ear = blob([base0, bulge(base0, tip, base1, 0.55, 16), tip,
-                    bulge(base1, tip, base0, 0.55, 12), base1], 6)
+        c.line([(x - 4, y - 16), (x + 4, y + 16)], 12, ORANGE_D)
+
+
+def leg(c, pts, width, toes_at, toes_rot):
+    """A furry foreleg ending in a soft cream paw."""
+    c.line(pts, width + 10, OUTLINE)
+    c.line(pts, width, ORANGE)
+    for t in (0.35, 0.6):
+        x, y = pts[int(len(pts) * t)]
+        c.line(move([(0, -width * 0.4), (0, width * 0.4)], x, y, toes_rot), 10, ORANGE_D)
+    x, y = toes_at
+    c.fill(ellipse(x, y, 40, 32, toes_rot), OUTLINE)
+    c.fill(ellipse(x, y, 35, 27, toes_rot), CREAM)
+    for k in (-1, 0, 1):
+        c.line(move([(-18, k * 11), (-32, k * 13)], x, y, toes_rot), 4, hexc('D8B58E'))
+
+
+def cat_head(c):
+    P = HEAD
+    # ears, relaxed
+    for sx in (-1, 1):
+        ear = P([(sx * 40, -78), (sx * 112, -150), (sx * 112, -30)])
+        ear = blob(ear, 6)
         c.fill(ear, ORANGE)
         c.line(ear, 5, OUTLINE, closed=True)
-        c.fill(blob([mix_pt(base0, tip, 0.25), mix_pt(base0, tip, 0.8),
-                     mix_pt(base1, tip, 0.3)], 6), PINK)
-    c.fill(head_outline(), ORANGE)
-    c.line(head_outline(), 5, OUTLINE, closed=True)
-    hm = c.mask(head_outline())
+        c.fill(blob(P([(sx * 62, -76), (sx * 100, -124), (sx * 100, -52)]), 6), PINK)
+    outline = P(blob([(-124, 26), (-108, -52), (-46, -94), (46, -94), (108, -52),
+                      (124, 26), (66, 92), (-66, 92)], 10))
+    c.fill(move(outline, 10, 14), hexc('8A4418'), alpha=0.4, blur=12)
+    c.fill(outline, ORANGE)
+    c.line(outline, 5, OUTLINE, closed=True)
+    hm = c.mask(outline)
     for dx in (-26, 0, 26):
-        c.fill(taper(curve([(HX + dx, HY - 92), (HX + dx * 0.8, HY - 58)]), 16), ORANGE_D, clip=hm)
-    c.fill(ellipse(HX, HY + 46, 72, 44), CREAM, clip=hm)
+        c.fill(taper(curve(P([(dx, -94), (dx * 0.8, -58)])), 16), ORANGE_D, clip=hm)
+    c.fill(P(ellipse(0, 46, 76, 46)), CREAM, clip=hm)
     # deeply, blissfully shut eyes
     for sx in (-1, 1):
-        c.line(arc(HX + sx * 46, HY - 8, 28, 16, 15, 165), 8, INK)
-        c.line([(HX + sx * 72, HY - 2), (HX + sx * 84, HY + 6)], 4, INK)
-        c.fill(ellipse(HX + sx * 70, HY + 26, 22, 12), PINK, alpha=0.8, blur=4)
-    # nose and a smug little smile
-    c.fill(blob([(HX - 12, HY + 22), (HX + 12, HY + 22), (HX, HY + 34)], 6), hexc('E9737E'))
-    c.line(arc(HX - 13, HY + 38, 13, 11, 10, 170), 5, INK)
-    c.line(arc(HX + 13, HY + 38, 13, 11, 10, 170), 5, INK)
-    # a trickle of drool
-    c.fill(blob([(HX + 22, HY + 50), (HX + 30, HY + 50), (HX + 32, HY + 70), (HX + 26, HY + 78),
-                 (HX + 20, HY + 70)], 6), hexc('CFEFFF'), alpha=0.9)
-    # whiskers: the near ones bent back, the far ones streaming like flags
-    for dy in (-6, 6, 18):
-        y = HY + 34 + dy * 0.4
-        c.line(curve([(HX - 62, y), (HX - 104, y - 8 + dy * 0.6), (HX - 118, y - 34 + dy)]), 3,
+        c.line(P(arc(sx * 48, -10, 30, 18, 15, 165)), 8, INK)
+        c.line(P([(sx * 76, -4), (sx * 88, 4)]), 4, INK)
+        c.fill(P(ellipse(sx * 74, 28, 24, 13)), PINK, alpha=0.85, blur=4)
+    # nose and a smug, contented smile
+    c.fill(blob(P([(-13, 20), (13, 20), (0, 33)]), 6), hexc('E9737E'))
+    c.line(P(arc(-14, 38, 14, 12, 10, 170)), 5, INK)
+    c.line(P(arc(14, 38, 14, 12, 10, 170)), 5, INK)
+    # whiskers
+    for k in (-1, 0, 1):
+        c.line(P(curve([(-66, 40 + k * 10), (-110, 34 + k * 18), (-140, 30 + k * 26)])), 3,
                hexc('FFF4E0'), alpha=0.9)
-    for dy in (-6, 6, 18):
-        y = HY + 30 + dy * 0.8
-        c.line(curve([(HX + 62 + 34 * k, y + 7 * math.sin(k * 1.9 + dy)) for k in range(6)]), 3,
+        c.line(P(curve([(66, 40 + k * 10), (110, 34 + k * 18), (140, 30 + k * 26)])), 3,
                hexc('FFF4E0'), alpha=0.9)
-    # the sleep bubble survives, stretched out sideways like a windsock
-    bub = blob([(HX + 4, HY + 36), (HX + 40, HY + 14), (HX + 120, HY + 18), (HX + 186, HY + 44),
-                (HX + 124, HY + 78), (HX + 40, HY + 70)], 10)
-    c.fill(bub, hexc('D9F2FF'), alpha=0.42)
-    c.line(bub, 4, WHITE, alpha=0.85, closed=True)
-    c.line(curve([(HX + 46, HY + 26), (HX + 96, HY + 24), (HX + 130, HY + 30)]), 7, WHITE, alpha=0.95)
-    c.fill(circle(HX + 150, HY + 58, 7), WHITE, alpha=0.95)
-    c.fill(circle(HX + 166, HY + 50, 4), WHITE, alpha=0.9)
 
 
-def mix_pt(a, b, t):
-    return (a[0] + (b[0] - a[0]) * t, a[1] + (b[1] - a[1]) * t)
-
-
-def bulge(a, b, away, t, d):
-    """A point part way from a to b, pushed d pixels out, away from `away`."""
-    x, y = mix_pt(a, b, t)
-    nx, ny = -(b[1] - a[1]), b[0] - a[0]
-    L = math.hypot(nx, ny) or 1
-    nx, ny = nx / L, ny / L
-    if (away[0] - x) * nx + (away[1] - y) * ny > 0:
-        nx, ny = -nx, -ny
-    return (x + nx * d, y + ny * d)
-
-
-def gale(c):
-    """The blast streams past the cat's head and does nothing at all."""
-    for pts, w, a in (
-            ([(578, 566), (640, 506), (740, 470), (860, 468), (990, 486)], 9, 0.8),
-            ([(596, 536), (660, 462), (770, 420), (900, 414), (1010, 430)], 6, 0.55),
-            ([(840, 552), (920, 548), (1004, 560)], 6, 0.6)):
-        c.fill(taper(curve(pts), w, 0.2, 0.1), WHITE, alpha=a)
-    # tufts of fur torn loose and flying away
-    for x, y in ((930, 516), (972, 596), (880, 440)):
-        c.fill(taper(curve([(x - 20, y + 5), (x, y), (x + 22, y - 3)]), 13, 0.3, 0.2), ORANGE)
+def drool_and_bubble(c):
+    P = HEAD
+    # a long trickle of drool, right down onto the clock
+    x, y = P.pt(-22, 52)
+    c.fill(blob([(x - 5, y), (x + 5, y), (x + 6, y + 40), (x + 11, y + 56),
+                 (x, y + 66), (x - 10, y + 56), (x - 6, y + 40)], 6), hexc('CFEFFF'), alpha=0.9)
+    # a fat, perfectly round sleep bubble out of one nostril
+    bx, by = P.pt(10, 24)
+    bx, by = bx + 52, by + 40
+    c.fill(circle(bx, by, 32), hexc('D9F2FF'), alpha=0.45)
+    c.line(circle(bx, by, 32), 4, WHITE, alpha=0.9, closed=True)
+    c.line(arc(bx, by, 22, 22, 200, 260), 6, WHITE, alpha=0.95)
+    c.fill(circle(bx + 12, by + 14, 4), WHITE, alpha=0.9)
 
 
 # -------------------------------------------------------------- the clock
-
-class Pose:
-    def __init__(self, cx, cy, tilt):
-        self.cx, self.cy, self.tilt = cx, cy, tilt
-
-    def __call__(self, pts):
-        return move(pts, self.cx, self.cy, self.tilt)
-
-    def pt(self, x, y):
-        return self((( x, y),))[0]
-
 
 def glove(c, P, x, y, r=24):
     c.fill(P(circle(x, y, r)), WHITE)
@@ -187,29 +174,33 @@ def glove(c, P, x, y, r=24):
 
 
 def clock(c):
-    P = Pose(*CLOCK)
-    # shadow on the floor: every foot is off the ground
-    c.fill(ellipse(245, 800, 130, 18), hexc('5B3A3A'), alpha=0.35, blur=10)
-    # legs mid-leap
-    c.line(P(curve([(-56, 118), (-92, 180), (-128, 206)])), 13, INK)
-    c.fill(P(ellipse(-138, 208, 32, 16, -10)), INK)
-    c.line(P(curve([(48, 128), (64, 190), (40, 250)])), 13, INK)
-    c.fill(P(ellipse(58, 258, 32, 16, 8)), INK)
-    # left arm flung back in despair
-    c.line(P(curve([(-124, -20), (-186, -70), (-200, -150)])), 13, INK)
-    glove(c, P, -202, -160)
-    # bells rattling hard (ghost copies either side)
-    for sx in (-1, 1):
-        bx, by = sx * 94, -126
-        for g, a in ((-14, 0.28), (14, 0.28), (0, 1.0)):
-            dome = arc(bx, by, 62, 62, 180, 360) + [(bx + 62, by + 6), (bx - 62, by + 6)]
-            dome = move(dome, 0, 0, sx * 35 + g, bx, by)
-            c.fill(P(dome), GOLD, alpha=a)
-            if a == 1.0:
-                c.line(P(dome), 7, GOLD_D, closed=True)
-                c.fill(P(move(ellipse(bx - 20, by - 26, 14, 9), 0, 0, sx * 35, bx, by)), hexc('FFF1B8'))
-    for ang, a in ((-32, 0.3), (32, 0.3), (0, 1.0)):
-        stick = move([(0, -122), (0, -176)], 0, 0, ang, 0, -122)
+    P = CLOCK
+    # legs kicking hopelessly in the air
+    c.line(P(curve([(-60, 118), (-118, 150), (-176, 140)])), 14, INK)
+    c.fill(P(ellipse(-190, 134, 34, 16, -20)), INK)
+    c.line(P(curve([(10, 132), (-30, 196), (-96, 226)])), 14, INK)
+    c.fill(P(ellipse(-110, 228, 34, 16, 10)), INK)
+    # both arms flailing for help
+    c.line(P(curve([(-124, -24), (-196, -60), (-230, -140)])), 14, INK)
+    glove(c, P, -232, -152, 26)
+    c.line(P(curve([(-130, 40), (-200, 50), (-252, 10)])), 14, INK)
+    glove(c, P, -262, 2, 26)
+    # the far bell, ringing itself silly (ghost copies either side)
+    bx, by = -94, -126
+    for g, a in ((-18, 0.28), (18, 0.28), (0, 1.0)):
+        dome = arc(bx, by, 64, 64, 180, 360) + [(bx + 64, by + 6), (bx - 64, by + 6)]
+        dome = move(dome, 0, 0, -35 + g, bx, by)
+        c.fill(P(dome), GOLD, alpha=a)
+        if a == 1.0:
+            c.line(P(dome), 7, GOLD_D, closed=True)
+            c.fill(P(move(ellipse(bx - 20, by - 26, 14, 9), 0, 0, -35, bx, by)), hexc('FFF1B8'))
+    # the near bell, squashed flat and muffled under a furry cheek
+    nb = move(arc(94, -118, 66, 40, 180, 360) + [(160, -114), (28, -114)], 0, 0, 30, 94, -118)
+    c.fill(P(nb), GOLD)
+    c.line(P(nb), 7, GOLD_D, closed=True)
+    # the hammer, a blur
+    for ang, a in ((-40, 0.3), (-20, 0.3), (-30, 1.0)):
+        stick = move([(0, -128), (0, -182)], 0, 0, ang, 0, -128)
         c.line(P(stick), 10, hexc('8C8C99'), alpha=a)
         c.fill(P(circle(stick[1][0], stick[1][1], 16)), hexc('8C8C99'), alpha=a)
     # the body
@@ -221,9 +212,9 @@ def clock(c):
         a = math.radians(k * 30)
         c.line(P([(96 * math.cos(a), 96 * math.sin(a)), (84 * math.cos(a), 84 * math.sin(a))]),
                5, hexc('C2B2A2'))
-    # face: bulging, bloodshot eyes fixed on the cat
+    # face: bulging, bloodshot eyes rolled round at the cat
     for sx, r in ((-1, 31), (1, 35)):
-        ex, ey = sx * 40, -40
+        ex, ey = sx * 40, -46
         c.fill(P(ellipse(ex, ey, r, r + 6)), WHITE)
         for k in range(3):
             a = math.radians(150 + k * 25 if sx < 0 else 20 + k * 25)
@@ -231,68 +222,35 @@ def clock(c):
                       (ex + r * 0.55 * math.cos(a + 0.2), ey + (r + 6) * 0.55 * math.sin(a + 0.2))]),
                    2.5, hexc('E25A5A'))
         c.line(P(ellipse(ex, ey, r, r + 6)), 5, INK, closed=True)
-        c.fill(P(circle(ex + 13, ey + 12, 8)), INK)
+        c.fill(P(circle(ex + 14, ey - 14, 8)), INK)
     # desperate brows, inner ends hiked right up
-    c.fill(P(taper([(-76, -76), (-44, -88), (-12, -106)], 15, 0.5, 0.6)), INK)
-    c.fill(P(taper([(14, -108), (48, -92), (82, -82)], 15, 0.6, 0.5)), INK)
+    c.fill(P(taper([(-76, -82), (-44, -94), (-12, -112)], 15, 0.5, 0.6)), INK)
+    c.fill(P(taper([(14, -114), (48, -98), (82, -88)], 15, 0.6, 0.5)), INK)
     # the scream
-    mouth = blob([(-34, 14), (6, 6), (46, 18), (54, 62), (30, 96), (-8, 100), (-38, 66)], 8)
+    mouth = blob([(-36, 0), (4, -6), (44, 4), (50, 36), (30, 62), (-10, 64), (-40, 38)], 8)
     c.fill(P(mouth), hexc('6E1A27'))
     mm = c.mask(P(mouth))
-    c.fill(P(ellipse(14, 96, 34, 20)), hexc('F2727F'), clip=mm)
-    c.fill(P([(-40, 6), (56, 6), (54, 24), (-38, 24)]), WHITE, clip=mm)
-    c.fill(P(blob([(6, 22), (14, 22), (12, 40), (8, 40)], 4)), hexc('F2727F'), clip=mm)
+    c.fill(P(ellipse(10, 62, 34, 18)), hexc('F2727F'), clip=mm)
+    c.fill(P([(-42, -8), (52, -8), (50, 8), (-40, 8)]), WHITE, clip=mm)
     c.line(P(mouth), 5, INK, closed=True)
-    # right arm jams a megaphone at the cat's ear
-    c.line(P(curve([(122, 20), (168, 44), (196, 46)])), 13, INK)
-    def meg(pts):
-        return P(move(pts, 196, 46, MEG_ANGLE))
-    cone = [(0, -12), (18, -14), (120, -58), (120, 58), (18, 14), (0, 12)]
-    c.fill(meg(cone), hexc('F7F0E6'))
-    c.fill(meg([(26, -17), (40, -23), (40, 23), (26, 17)]), RED)
-    c.line(meg(cone), 6, INK, closed=True)
-    c.fill(meg(ellipse(120, 0, 14, 58)), hexc('D8CFC4'))
-    c.line(meg(ellipse(120, 0, 14, 58)), 5, INK, closed=True)
-    glove(c, P, 198, 52, 22)
-    # the spring has gone boing out of the top of its head
-    spring = [(-8 + 16 * math.sin(k * 1.2), -150 - k * 8) for k in range(16)]
-    c.line(P(spring), 6, STEEL)
-    c.fill(P(circle(spring[-1][0], spring[-1][1], 9)), STEEL)
-    # a cog and a screw flying off
-    for (x, y, r0, r1, n) in ((-190, -250, 26, 18, 10),):
-        gx, gy = P.pt(x, y)
-        cog = []
-        for k in range(n * 2):
-            rr = r0 if k % 2 == 0 else r1
-            for j in range(2):
-                a = math.radians((k + j * 0.9) * 360 / (n * 2))
-                cog.append((gx + rr * math.cos(a), gy + rr * math.sin(a)))
-        c.fill(cog, STEEL)
-        c.fill(circle(gx, gy, 8), hexc('807CB0'))
-    sx_, sy_ = P.pt(150, -230)
-    c.line(move([(0, -16), (0, 16)], sx_, sy_, 35), 8, STEEL)
-    c.line(move([(-11, -16), (11, -16)], sx_, sy_, 35), 9, STEEL)
-    # flying sweat
-    for x, y, s in ((-150, -100, 1.0), (-176, -46, 0.8), (128, -176, 0.9)):
+
+
+def shake(c):
+    """Rattle lines, flying sweat and a sprung spring: it is giving everything."""
+    P = CLOCK
+    for k in range(2):
+        r = 168 + k * 24
+        c.line(P(arc(0, 0, r, r, 98, 128)), 6, INK, alpha=0.55)
+    # little shock strokes round the ringing bell
+    bx, by = -94, -126
+    for k in range(5):
+        a = math.radians(200 + k * 26)
+        c.line(P([(bx + 82 * math.cos(a), by + 82 * math.sin(a)),
+                  (bx + 112 * math.cos(a), by + 112 * math.sin(a))]), 7, INK, alpha=0.8)
+    for x, y, s in ((-170, -90, 1.0), (-200, -30, 0.8), (-40, -200, 0.9)):
         dx, dy = P.pt(x, y)
         c.fill(blob([(dx, dy - 18 * s), (dx + 11 * s, dy + 4 * s), (dx, dy + 14 * s),
                      (dx - 11 * s, dy + 4 * s)], 6), hexc('BFE8FF'))
-    # rattle lines
-    for side in (-1, 1):
-        for k in range(3):
-            r = 170 + k * 22
-            a0 = 150 if side < 0 else -30
-            c.line(P(arc(0, 0, r, r, a0, a0 + 60)), 6, INK, alpha=0.55)
-
-
-def blast(c):
-    """Sound waves from the megaphone, breaking harmlessly over the cat."""
-    P = Pose(*CLOCK)
-    mx, my = P(move([(124, 0)], 196, 46, MEG_ANGLE))[0]
-    aim = CLOCK[2] + MEG_ANGLE
-    for k in range(2):
-        r = 26 + k * 24
-        c.line(arc(mx, my, r, r, aim - 44, aim + 44), 11 - 2 * k, WHITE, alpha=1.0 - k * 0.15)
 
 
 def main():
@@ -300,10 +258,14 @@ def main():
     os.makedirs(out_dir, exist_ok=True)
     c = Canvas(W, H)
     room(c)
-    cat(c)
+    cushion(c)
+    cat_body(c)
     clock(c)
-    blast(c)
-    gale(c)
+    shake(c)
+    cat_head(c)
+    # the other foreleg wrapped right round the clock, holding it tight
+    leg(c, curve([(604, 640), (500, 690), (396, 716), (286, 724)]), 60, (268, 722), 184)
+    drool_and_bubble(c)
     data = c.png()
     with open(os.path.join(out_dir, 'entry.png'), 'wb') as f:
         f.write(data)
