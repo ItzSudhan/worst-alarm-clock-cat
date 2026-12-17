@@ -137,6 +137,8 @@ def cat(c):
     c.fill(bub, hexc('D9F2FF'), alpha=0.42)
     c.line(bub, 4, WHITE, alpha=0.85, closed=True)
     c.line(curve([(HX + 46, HY + 26), (HX + 96, HY + 24), (HX + 130, HY + 30)]), 7, WHITE, alpha=0.95)
+    c.fill(circle(HX + 150, HY + 58, 7), WHITE, alpha=0.95)
+    c.fill(circle(HX + 166, HY + 50, 4), WHITE, alpha=0.9)
 
 
 def mix_pt(a, b, t):
