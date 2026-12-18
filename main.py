@@ -1,5 +1,5 @@
-"""Writes entry.png: the world's worst alarm clock rings with everything it has,
-and the orange cat it is meant to wake has simply cuddled it like a teddy bear
+"""Writes entry.png: the world's worst alarm clock rings and screams with
+everything it has, and the orange cat it is meant to wake has simply cuddled it like a teddy bear
 and gone on sleeping. No text anywhere. Standard library only."""
 
 import math
