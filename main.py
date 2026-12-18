@@ -226,28 +226,52 @@ def clock(c):
     # desperate brows, inner ends hiked right up
     c.fill(P(taper([(-76, -82), (-44, -94), (-12, -112)], 15, 0.5, 0.6)), INK)
     c.fill(P(taper([(14, -114), (48, -98), (82, -88)], 15, 0.6, 0.5)), INK)
-    # the scream
-    mouth = blob([(-36, 0), (4, -6), (44, 4), (50, 36), (30, 62), (-10, 64), (-40, 38)], 8)
-    c.fill(P(mouth), hexc('6E1A27'))
+    # the scream: jaw dropped as far as a clock face allows
+    mouth = blob([(-34, -4), (6, -10), (46, 0), (56, 40), (40, 86), (4, 98),
+                  (-30, 88), (-48, 44)], 8)
+    c.fill(P(mouth), hexc('5E1522'))
     mm = c.mask(P(mouth))
-    c.fill(P(ellipse(10, 62, 34, 18)), hexc('F2727F'), clip=mm)
-    c.fill(P([(-42, -8), (52, -8), (50, 8), (-40, 8)]), WHITE, clip=mm)
+    c.fill(P(ellipse(6, 92, 36, 22)), hexc('F2727F'), clip=mm)
+    c.fill(P([(-44, -14), (58, -14), (56, 4), (-44, 4)]), WHITE, clip=mm)
+    c.fill(P(blob([(0, 2), (12, 2), (10, 22), (6, 30), (2, 22)], 6)), hexc('D9556A'))
     c.line(P(mouth), 5, INK, closed=True)
+
+
+def burst(c):
+    """A jagged comic bang behind the ringing bell: the loudest thing in the house."""
+    P = CLOCK
+    bx, by = -94, -126
+    pts = []
+    for k in range(28):
+        a = math.radians(k * 360 / 28 + 4)
+        r = 182 if k % 2 == 0 else 118
+        pts.append((bx + r * math.cos(a), by + r * math.sin(a)))
+    c.fill(P(pts), hexc('FFFDF2'))
+    c.line(P(pts), 8, hexc('E5483E'), closed=True)
+
+
+def ghost(c):
+    """Doubled outlines of the clock body, a frame behind: it is rattling."""
+    P = CLOCK
+    for dx, dy, a in ((-30, 12, 0.6), (-54, 22, 0.3)):
+        c.line(P(circle(dx, dy, 142)), 7, RED_D, alpha=a, closed=True)
 
 
 def shake(c):
     """Rattle lines, flying sweat and a sprung spring: it is giving everything."""
     P = CLOCK
-    for k in range(2):
+    for k in range(3):
         r = 168 + k * 24
         c.line(P(arc(0, 0, r, r, 98, 128)), 6, INK, alpha=0.55)
+        c.line(P(arc(0, 0, r, r, 150, 200)), 6, INK, alpha=0.55)
     # little shock strokes round the ringing bell
     bx, by = -94, -126
     for k in range(5):
         a = math.radians(200 + k * 26)
         c.line(P([(bx + 82 * math.cos(a), by + 82 * math.sin(a)),
                   (bx + 112 * math.cos(a), by + 112 * math.sin(a))]), 7, INK, alpha=0.8)
-    for x, y, s in ((-170, -90, 1.0), (-200, -30, 0.8), (-40, -200, 0.9)):
+    for x, y, s in ((-170, -90, 1.0), (-200, -30, 0.8), (-40, -200, 0.9),
+                    (-150, 90, 0.9), (60, -190, 0.8), (-250, -100, 0.7)):
         dx, dy = P.pt(x, y)
         c.fill(blob([(dx, dy - 18 * s), (dx + 11 * s, dy + 4 * s), (dx, dy + 14 * s),
                      (dx - 11 * s, dy + 4 * s)], 6), hexc('BFE8FF'))
@@ -259,7 +283,9 @@ def main():
     c = Canvas(W, H)
     room(c)
     cushion(c)
+    burst(c)
     cat_body(c)
+    ghost(c)
     clock(c)
     shake(c)
     cat_head(c)
